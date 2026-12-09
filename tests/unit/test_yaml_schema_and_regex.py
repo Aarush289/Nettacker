@@ -20,7 +20,8 @@ def get_yaml_files():
 
 
 def load_yaml(file_path):
-    with open(file_path, "r") as f:
+    """Load and parse a YAML module file as UTF-8."""
+    with open(file_path, "r", encoding="utf-8") as f:
         return yaml.safe_load(f)
 
 
@@ -146,6 +147,7 @@ BRUTE_STEP_SCHEMA = Schema(
     {
         "method": "brute_force",
         Optional("timeout"): int,
+        Optional("authentication_attempts"): And(int, lambda attempts: attempts >= 1),
         "host": str,
         "ports": [int],
         Optional("usernames"): list,
