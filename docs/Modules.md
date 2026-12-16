@@ -53,12 +53,17 @@ See the [usage guide](Usage.md) for all target, output, concurrency, and reporti
 
 ## Ports and service discovery
 
-Nettacker normally performs service discovery (port scan of 1,005 most-popular ports) before running modules and limits protocol-specific
+Nettacker normally performs service discovery (port scan of 1,012 ports: the most popular ports, aligned with Nmap's default port list, plus the non-standard default ports used by Nettacker modules) before running modules and limits protocol-specific
 checks to compatible discovered services. Use `-d` or `--skip-service-discovery` only when you
 intentionally want to run selected modules without that filtering.
 
 The `port_scan` module's default ports are maintained in
 [`nettacker/modules/scan/port.yaml`](../nettacker/modules/scan/port.yaml). 
+
+Ports that only Nettacker modules use are listed in a separate block at the end of that list.
+When a new module uses a default port that is not in the list, add the port to that block:
+otherwise service discovery never runs the module against a host that only exposes that port.
+`tests/unit/test_port_scan_module_ports.py` fails until the port is added.
 
 Use `-g` or `--ports` to replace the default selection. Use `-X` or `--exclude-ports` to remove ports
 from the effective selection. Both options accept a single port, comma-separated ports, inclusive
@@ -75,7 +80,9 @@ python nettacker.py -i scanme.example -m port_scan -X 25,110,445
 default selection.
 
 <details open>
-<summary>Show the 1,005 default ports used by <code>port_scan</code></summary>
+<summary>Show the 1,012 default ports used by <code>port_scan</code></summary>
+
+Most popular ports, aligned with Nmap's default port list (1,005):
 
 ```text
 1, 3, 4, 6, 7, 9, 13, 17, 19, 20, 21, 22, 23, 24, 25, 26
@@ -143,6 +150,12 @@ default selection.
 57797, 58080, 60020, 60443, 61532, 61900, 62078, 63331, 64623, 64680, 65000, 65129, 65389
 ```
 
+Non-standard default ports used by Nettacker modules (7):
+
+```text
+4433, 4502, 4503, 5230, 7860, 17017, 32400
+```
+
 </details>
 
 ## Module-specific values
@@ -176,9 +189,11 @@ Use `--show-all-modules` for live metadata and check-specific details.
 | `crushftp_lastpatcheddate_scan` | Detects CrushFTP and estimates its last patched date from a published web asset. |
 | `cups_version_scan` | Queries the CUPS web interface, normally on port 631, and reports the detected version. |
 | `dir_scan` | Searches for common or interesting web directories. |
+| `django_debug_mode_scan` | Identifies if Django DEBUG mode is enabled. |
 | `drupal_modules_scan` | Enumerates popular modules installed on a Drupal site. |
 | `drupal_theme_scan` | Identifies themes installed on a Drupal site. |
 | `drupal_version_scan` | Identifies a Drupal installation and reports its version. |
+| `grafana_version_scan` | Detects Grafana via its unauthenticated `/api/health` endpoint and reports its version. |
 | `http_html_title_scan` | Extracts the HTML `<title>` element to help identify the application served by a web endpoint. |
 | `http_redirect_scan` | Reports HTTP 3xx redirects and their destination locations. |
 | `http_status_scan` | Requests a web endpoint and reports its HTTP response status. |
@@ -192,6 +207,7 @@ Use `--show-all-modules` for live metadata and check-specific details.
 | `joomla_user_enum_scan` | Attempts to enumerate Joomla users through publicly available responses. |
 | `joomla_version_scan` | Identifies a Joomla installation and reports its version. |
 | `moveit_version_scan` | Detects Progress MOVEit Transfer and reports its version. |
+| `plex_version_scan` | Detects Plex Media Server via its unauthenticated `/identity` endpoint and reports its version. |
 | `pma_scan` | Searches common paths for a phpMyAdmin installation. |
 | `port_scan` | Performs TCP connection checks against the selected ports and fingerprints supported services. |
 | `smartermail_version_scan` | Detects SmarterMail and extracts version information from its licensing API. |
@@ -241,6 +257,7 @@ environment.
 | `forgerock_am_cve_2021_35464_vuln` | Probes the unauthenticated ForgeRock AM `ccversion` endpoint associated with CVE-2021-35464; it does not send a deserialization payload. |
 | `galera_webtemp_cve_2021_40960_vuln` | Checks Galera WebTemplate for CVE-2021-40960 directory traversal and sensitive file disclosure. |
 | `geoserver_cve_2024_36401_vuln` | Uses a non-command XPath expression and the resulting exception to identify GeoServer CVE-2024-36401 behavior. |
+| `gpustack_cve_2026_102895_vuln` | Checks GPUStack for CVE-2026-102895 unauthenticated access to the user list via a spoofed loopback header. |
 | `grafana_cve_2021_43798_vuln` | Checks Grafana for CVE-2021-43798 plugin-path traversal and arbitrary file read. |
 | `graphql_vuln` | Checks whether a known GraphQL endpoint exposes schema introspection without authentication. |
 | `gurock_testrail_cve_2021_40875_vuln` | Checks Gurock TestRail for CVE-2021-40875 sensitive file-list disclosure. |
@@ -279,6 +296,8 @@ environment.
 | `siyuan_cve_2026_34605_vuln` | Checks SiYuan Note through version 3.6.1 for CVE-2026-34605 reflected SVG cross-site scripting. |
 | `smartermail_cve_2026_24423_vuln` | Checks SmarterMail before build 9511 for CVE-2026-24423 unauthenticated command-execution exposure using a non-routable probe. |
 | `sonicwall_sslvpn_cve_2024_53704_vuln` | Sends a crafted `swap` cookie to the SonicWall SSL VPN client endpoint and checks for the launcher response associated with CVE-2024-53704. |
+| `splunk_cve_2026_20253_vuln` | Checks Splunk Enterprise's PostgreSQL sidecar service for CVE-2026-20253 unauthenticated auth-bypass via an invalid Basic Authorization header. |
+| `sshole_cve_2026_123158_vuln` | Checks OpenSSH on Alpine and similar systems for the CVE-2026-123158 (SSHole) password authentication bypass. |
 | `ssl_certificate_weak_signature_vuln` | Reports TLS certificates signed with weak or deprecated signature algorithms. |
 | `ssl_expired_certificate_vuln` | Reports TLS certificates that have expired or are not yet valid. |
 | `ssl_self_signed_certificate_vuln` | Reports TLS certificates whose issuer and subject indicate that they are self-signed. |
@@ -291,6 +310,7 @@ environment.
 | `tjws_cve_2021_37573_vuln` | Checks Tiny Java Web Server for CVE-2021-37573 reflected cross-site scripting on error pages. |
 | `vbulletin_cve_2019_16759_vuln` | Probes vBulletin 5.x for CVE-2019-16759 by executing `id` through a widget template. |
 | `vite_cve_2025_31125_vuln` | Checks network-exposed Vite development servers for CVE-2025-31125 arbitrary file disclosure. |
+| `weblogic_cve_2020_14882_vuln` | Probes Oracle WebLogic Server for the CVE-2020-14882 Console authorization bypass by reaching `consolejndi.portal` unauthenticated through a path-traversal URL. |
 | `wordpress_core_cve_2026_63030_vuln` | Sends a crafted WordPress batch request and checks its multi-status response for CVE-2026-63030 REST API route confusion. |
 | `wp_plugin_cve_2021_38314_vuln` | Probes WordPress `admin-ajax.php` for the predictable MD5 response exposed by Redux Framework CVE-2021-38314. |
 | `wp_plugin_cve_2021_39316_vuln` | Checks the WordPress ZoomSounds plugin for CVE-2021-39316 directory traversal and arbitrary file download. |
@@ -299,7 +319,7 @@ environment.
 | `wp_plugin_cve_2023_6875_vuln` | Checks whether the WordPress POST SMTP Mailer `connect-app` endpoint returns `fcm_token` without authentication, indicating CVE-2023-6875 exposure; it does not inject JavaScript. |
 | `wp_xmlrpc_bruteforce_vuln` | Detects WordPress XML-RPC `wp.getUsersBlogs` behavior that can be used for credential attacks. |
 | `wp_xmlrpc_dos_vuln` | Detects exposed WordPress XML-RPC multicall functionality that can amplify requests and contribute to denial of service. |
-| `wp_xmlrpc_pingback_vuln` | Detects enabled WordPress XML-RPC pingbacks that can be abused for server-side requests or reflected denial of service. |
+| `wp_xmlrpc_pingback_vuln` | Detects WordPress before 3.5.1, where the XML-RPC `pingback.ping` method can be used to port-scan hosts reachable from the server (CVE-2013-0235). Needs post ID 1 to exist with pings open. |
 | `x_powered_by_vuln` | Reports technology details disclosed by the HTTP `X-Powered-By` response header. |
 | `x_xss_protection_vuln` | Reports a present legacy `X-XSS-Protection` header whose value is not `1; mode=block`; an absent header is not currently flagged. |
 | `xdebug_rce_vuln` | Detects the Xdebug 2.5.5 response header associated with a remotely exploitable Xdebug release. |
